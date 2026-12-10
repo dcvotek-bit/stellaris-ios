@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Stellaris";
+"NSPhotoLibraryAddUsageDescription" = "To save your victory card to your photos.";
+"NSUserTrackingUsageDescription" = "This permission is used to show you ads that are more relevant to you. The game stays completely free even if you don't allow it.";
