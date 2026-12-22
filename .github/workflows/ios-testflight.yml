@@ -19,7 +19,7 @@ on:
 jobs:
   testflight:
     runs-on: macos-26-intel   # arm64 havuzu dolunca iş hiç başlamıyordu (22.12.2026)
-    timeout-minutes: 60
+    timeout-minutes: 150
     env:
       KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -70,6 +70,7 @@ jobs:
       - name: CocoaPods (varsa)
         working-directory: ios
         run: |
+          [ -f Podfile ] && sed -i '' '/github.com\/CocoaPods\/Specs/d' Podfile   # dev git deposu yerine yalnız hızlı CDN
           if [ -f Podfile ]; then pod install || pod install --repo-update; fi
 
       # Derleme önbelleği: Unity her seferinde C++ kodunu yeniden üretir ama değişmeyen dosyalar aynıdır;
@@ -83,8 +84,11 @@ jobs:
 
       - name: ccache kur
         run: |
-          brew install ccache > /dev/null
           mkdir -p "$HOME/ccbin"
+          if [ "$(uname -m)" = x86_64 ]; then   # Intel'de Homebrew ccache'i kaynaktan derliyor (çok yavaş): önbelleksiz devam
+            for t in clang clang++; do ln -sf "$(xcrun -f $t)" "$HOME/ccbin/$t"; done; exit 0
+          fi
+          brew install ccache > /dev/null
           for t in clang clang++; do
             printf '#!/bin/sh\nexec ccache "%s" "$@"\n' "$(xcrun -f $t)" > "$HOME/ccbin/$t"
             chmod +x "$HOME/ccbin/$t"
@@ -120,7 +124,7 @@ jobs:
             exit 1
           fi
           tail -n 20 "$RUNNER_TEMP/archive.log"
-          echo "===== ccache ====="; ccache -s
+          echo "===== ccache ====="; ccache -s 2>/dev/null || true
 
       # Arşiv imzasız alındığı için uygulamada yetki (entitlement) kaydı yok; dışa aktarma imzası yetkileri
       # mevcut imzadan okur. Game Center + iCloud anahtar-değer deposu yetkilerini geçici (ad-hoc) imzayla
